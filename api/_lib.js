@@ -51,4 +51,13 @@ const body = req => {
   } catch { return {}; }
 };
 
-module.exports = { hasRedis, redis, toObj, day, hour, sha, same, sign, ip, body };
+/* 문의한 방문 하나가 날짜별 집계에 더하는 항목: 경로(q:), 홍보 링크(lq:), 문의 전에 본 페이지(qp:)와 영상(qv:) */
+const askedFields = (row, until) => {
+  const seen = Object.keys(row).filter(k => /^e\d+$/.test(k) && Number(k.slice(1)) <= until).sort().map(k => String(row[k]));
+  const f = ["q:" + (row.src || "직접 방문")];
+  if (row.lk) f.push("lq:" + row.lk);
+  for (const e of new Set(seen)) if (e.startsWith("p:")) f.push("qp:" + e.slice(2)); else if (e.startsWith("y:")) f.push("qv:" + e.slice(2));
+  return f;
+};
+
+module.exports = { askedFields, hasRedis, redis, toObj, day, hour, sha, same, sign, ip, body };

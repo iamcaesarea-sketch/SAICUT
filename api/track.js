@@ -1,10 +1,12 @@
 /* 홈페이지가 보내는 방문 신호를 저장합니다. IP 주소는 저장하지 않습니다. */
-const { hasRedis, redis, day, hour, ip, body } = require("./_lib");
+const { askedFields, toObj, hasRedis, redis, day, hour, ip, body } = require("./_lib");
 
 const PAGES = ["home", "about", "video", "actor", "price"];
 const CLICKS = ["kakao", "kakao_add", "youtube", "instagram", "email", "video"];
 const BOT = /bot|crawl|spider|slurp|preview|scrap|headless|lighthouse|facebookexternalhit|monitor|curl|wget|python/i;
 const KEEP = 90 * 86400; /* 개별 방문 기록 보관 기간: 90일 */
+
+const LINK = /^[bcdfghjkmnpqrstvwxz2-9]{5}$/;
 
 const hits = new Map();
 const tooMany = key => {
@@ -72,17 +74,27 @@ module.exports = async (req, res) => {
       inc(ev);
     } else return res.status(400).end();
 
+    let fresh1 = {};
     const [first] = await redis([["HSETNX", sk, "t", now]]);
     if (first) {
-      const src = source(clean(b.u, 40), String(b.r || "").slice(0, 500), ua, host.split(":")[0]);
+      /* 관리자 페이지에서 만든 홍보 링크(?utm_source=코드)인지 확인 */
+      const code = LINK.test(b.u) && (await redis([["HEXISTS", "v:links", b.u]]))[0] ? b.u : "";
+      const src = source(code ? "" : clean(b.u, 40), String(b.r || "").slice(0, 500), ua, host.split(":")[0]);
+      fresh1 = { src, lk: code };
       const country = clean(req.headers["x-vercel-ip-country"], 2) || "??";
       let city = "";
       try { city = clean(decodeURIComponent(req.headers["x-vercel-ip-city"] || ""), 40); } catch {}
       const dev = device(ua);
       inc("vs"); inc("s:" + src); inc("d:" + dev); inc("c:" + country); inc("h:" + hour(now));
       if (b.f) inc("nw");
+      if (code) { inc("lv:" + code); cmds.push(["HSET", sk, "lk", code]); }
       cmds.push(["HSET", sk, "src", src, "dev", dev, "os", os(ua), "c", country, "city", city, "new", b.f ? 1 : 0]);
       cmds.push(["EXPIRE", sk, KEEP], ["ZADD", "v:log", now, b.s]);
+    }
+    /* 문의를 누른 방문은 한 번만, 들어온 경로별로 셉니다 (q:경로) */
+    if (ev === "k:kakao") {
+      const [fresh, row] = await redis([["HSETNX", sk, "q", 1], ["HGETALL", sk]]);
+      if (fresh) askedFields({ ...toObj(row), ...fresh1 }, now).forEach(inc);
     }
     cmds.push(["HSET", sk, "e" + now, ev, "end", now]);
     cmds.push(["PFADD", "v:u:" + day(now), b.v], ["EXPIRE", "v:u:" + day(now), 400 * 86400]);
