@@ -14,6 +14,11 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>SAICUT · 배우를 위한 독백 영상 촬영</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="SAICUT">
 <meta name="claude:search" content="배우를 위한 독백 영상 촬영 브랜드 SAICUT의 홈페이지 시안입니다. HOME, ABOUT, VIDEO, ACTOR, PRICE 메뉴로 구성되며, VIDEO의 스틸컷을 누르면 유튜브 영상으로 이동합니다. 흰 바탕에 자간을 넓힌 로고와 3열 사진 그리드를 쓴 미니멀한 스튜디오 사이트 형태입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -82,6 +87,8 @@ main section.on{display:block}
 .slides::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:start;position:relative;background:var(--g);color:#fff;display:flex;align-items:flex-end}
 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide img.bg{display:none}
+@media (max-aspect-ratio:1/1){.slide img.bg{display:block;filter:blur(28px) brightness(.55);transform:scale(1.2)}.slide{overflow:hidden}.slide img.fit{object-fit:contain;transform:scale(1.9);transform-origin:44% 50%}}
 .slide::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.35),transparent 22%)}
 .hero .arr{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:1px solid rgb(255 255 255/.6);border-radius:50%;background:rgb(0 0 0/.15);color:#fff;font-size:18px;cursor:pointer;z-index:2}
 .hero .prev{left:16px}.hero .next{right:16px}
@@ -446,10 +453,11 @@ drawer.addEventListener("click", e => { if (e.target.closest("[data-close]") || 
 /* hero slider (uses video stills) */
 const slides = document.getElementById("slides");
 /* 첫 화면 슬라이드: 이미지 주소를 넣으면 그대로 뜹니다. 비워두면 VIDEO 스틸컷을 씁니다 */
-const heroCaps = ["img/hero1.webp", "img/hero2.webp", "img/hero6.webp", "img/hero3.webp", "img/hero4.webp", "img/hero5.webp"];
-const heroPos = ["50%", "50%", "40%", "37%", "68%", "54%"]; /* 세로 화면에서 얼굴이 보이도록 가로 위치 */
+const heroCaps = ["img/hero1.webp", "img/hero2.webp", "img/hero6.webp", "img/hero7.webp", "img/hero3.webp", "img/hero4.webp", "img/hero5.webp"];
+const heroPos = ["50%", "50%", "40%", "42%", "37%", "68%", "54%"]; /* 세로 화면에서 얼굴이 보이도록 가로 위치 */
+const heroFit = ["img/hero7.webp"]; /* 세로 화면에서 자르지 않고 전체를 보여줄 사진 (2인 컷) */
 slides.innerHTML = heroCaps.map((c, i) => { const v = VIDEOS[i] || {}; const src = stillSrc(v);
-  const img = c || src; return `<div class="slide" style="--g:${GRADS[i % GRADS.length]}">${img ? `<img src="${esc(img)}" alt=""${i ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async" style="object-position:${heroPos[i] || "50%"} 50%">` : ""}</div>`; }).join("");
+  const img = c || src; return `<div class="slide" style="--g:${GRADS[i % GRADS.length]}">${img ? `${heroFit.includes(c) ? `<img class="bg" src="${esc(img)}" alt="" loading="lazy" decoding="async">` : ""}<img${heroFit.includes(c) ? ' class="fit"' : ""} src="${esc(img)}" alt=""${i ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async" style="object-position:${heroPos[i] || "50%"} 50%">` : ""}</div>`; }).join("");
 const dots = document.getElementById("dots");
 dots.innerHTML = heroCaps.map((_, i) => `<button aria-label="${i + 1}번 슬라이드" data-i="${i}"></button>`).join("");
 let cur = 0;
